@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Әріп · Казахские буквы в чате</title>
+<style>
+*{box-sizing:border-box}
+body{margin:auto;padding:0 5%;max-width:1200px;background:#f6f6f0;color:#172f2b;font:16px/1.5 system-ui,sans-serif}
+header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+header{padding:24px 0;border-bottom:1px solid #d9ded5}
+strong{font-size:23px;letter-spacing:-1px}
+small,footer,.muted{color:#526762;font-size:14px}
+b{display:inline-block;background:#13665a;color:white;padding:0 9px;border-radius:10px;margin-right:6px}
+h1{font:normal clamp(36px,5vw,62px)/1.05 Georgia,serif;letter-spacing:-.04em;margin:6vh 0 14px}
+p{margin:0 0 30px}
+main{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+section,aside{border-radius:20px;padding:24px;min-width:0;border:1px solid #d9ded5;background:white}
+section+section{background:#e4f3ea;border-color:#c9e1d4}
+label,h2{font-size:17px;font-weight:650;margin:0}
+textarea,#output{width:100%;padding:0;border:0;display:block;margin:24px 0 0;min-height:165px;white-space:pre-wrap;overflow-wrap:anywhere;font:22px/1.65 system-ui,sans-serif;color:inherit}
+textarea{resize:vertical}
+button{background:transparent;color:#126054;border:1px solid #b5cec1;border-radius:24px;padding:8px 14px;cursor:pointer;font:600 14px system-ui,sans-serif}
+button:hover,button:focus-visible{background:#c6eadb}
+#copy{color:white;background:#13665a}
+#copy:hover{background:#0c483f}
+#output button{display:inline;padding:0;border:0;border-radius:4px;font:inherit;color:inherit;max-width:100%;overflow-wrap:anywhere;vertical-align:top}
+mark{color:#15382c;background:#ffe48d;border-radius:4px}
+aside{margin:16px 0 28px;background:transparent;overflow-wrap:anywhere}
+#detail{margin-top:6px;color:#30534a}
+footer{padding-bottom:24px}
+@media(max-width:740px){
+main{grid-template-columns:1fr;gap:12px}
+header{padding:14px 0}h1{margin:26px 0 12px}p{margin-bottom:18px}
+section,aside{padding:16px}textarea,#output{font-size:18px;min-height:96px;margin-top:12px}
+small,footer{font-size:13px}aside{margin:12px 0 18px}}
+</style>
+<header><strong lang="kk"><b>Ә</b> Әріп</strong><small id="status" role="status">Загрузка модели…</small></header>
+<h1>Верните казахские буквы</h1>
+<p lang="kk">Мәтінді енгізіңіз. Бағдарлама тек әріптерді қалпына келтіреді.</p>
+<main>
+<section>
+<div class="row"><label for="input">Текст <small lang="kk">/ Мәтін</small></label><button id="reset">Очистить</button></div>
+<textarea id="input" spellcheck="false" placeholder="Введите текст…">Салем, сабак кашан басталады?
+Озимнин колигим бар.
+Завтра запись бар ма?</textarea>
+</section>
+<section>
+<div class="row"><h2>Результат <small lang="kk">/ Нәтиже</small></h2><button id="copy" disabled>Копировать</button></div>
+<div id="output" lang="kk" aria-live="polite"></div>
+</section>
+</main>
+<aside><h2>Варианты <small lang="kk">/ Нұсқалар</small></h2>
+<div id="detail" role="status"></div></aside>
+<footer><span><mark>ә ғ қ ң ө ұ ү һ і</mark> &nbsp; Так отмечены изменения</span><span>Текст остаётся в браузере</span></footer>
+<script src="normalizer.js"></script>
+<script>
+const byId = id => document.getElementById(id)
+const input = byId("input"), output = byId("output"), copy = byId("copy"), detail = byId("detail")
+let norm, result
+function render() {
+  output.replaceChildren()
+  detail.textContent = "Нажмите на слово в результате, чтобы увидеть частоты в KazNERD."
+  let pos = 0
+  result = norm.normalize(input.value, (start,raw,word,options) => {
+    const button = document.createElement("button")
+    for (let i=0; i<word.length; i++) {
+      if (raw[i] === word[i]) button.append(word[i])
+      else button.appendChild(document.createElement("mark")).textContent = word[i]
+    }
+    button.onclick = () => {
+      const list = options.map(w => w+" × "+(norm.data.counts[w] || 0))
+      detail.textContent = raw+" → "+list.join("  ·  ")+" (KazNERD)"
+    }
+    output.append(input.value.slice(pos,start),button)
+    pos = start + raw.length
+  })
+  output.append(input.value.slice(pos))
+  copy.disabled = !result
+  copy.textContent = "Копировать"
+}
+byId("reset").onclick = () => { input.value = ""; input.focus(); if (norm) render() }
+copy.onclick = () => navigator.clipboard.writeText(result)
+  .then(() => copy.textContent = "Скопировано")
+  .catch(() => detail.textContent = "Выделите результат и скопируйте вручную.")
+fetch("model.json").then(r => r.json()).then(data => {
+  norm = new Normalizer(data)
+  input.oninput = render
+  render()
+  byId("status").textContent = "● Модель готова"
+}).catch(() => byId("status").textContent = "Проверьте model.json и запустите HTTP-сервер")
+</script>
+</html>
