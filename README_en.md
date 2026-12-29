@@ -2,6 +2,8 @@
 
 Restore Kazakh letters in chat messages typed on a Russian keyboard before search, translation or bot input. This tool only restores letters. It does not fix typos, grammar or meaning.
 
+Try it in the browser: [qlmiran.github.io/kk-chat-normalizer](https://qlmiran.github.io/kk-chat-normalizer/)
+
 | Input | Output |
 |---|---|
 | салем, сабак кашан басталады | сәлем, сабақ қашан басталады |
